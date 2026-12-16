@@ -1,47 +1,30 @@
 name: Build Deutsch Journey APK
 
 on:
-  workflow_dispatch:
   push:
-    branches: [main]
+    branches: [ main, android-project-repair ]
+  workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
-      - name: Reconstruct and publish source files
-        run: |
-          cat project.zip.part-* | base64 -d > project.zip
-          mkdir -p /tmp/deutschjourney-src
-          unzip -q -o project.zip -d /tmp/deutschjourney-src
-          cp -a /tmp/deutschjourney-src/. .
-          rm -f project.zip project.zip.part-*
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          if ! git diff --cached --quiet; then
-            git commit -m "Add Deutsch Journey Android source"
-            git push
-          fi
-
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-
-      - uses: gradle/actions/setup-gradle@v3
+      - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.7'
-
+          gradle-version: '8.9'
       - name: Build debug APK
-        run: gradle :app:assembleDebug --stacktrace
-
-      - uses: actions/upload-artifact@v4
+        run: gradle --no-daemon --stacktrace :app:assembleDebug
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
         with:
-          name: deutsch-journey-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          name: DeutschJourney-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
